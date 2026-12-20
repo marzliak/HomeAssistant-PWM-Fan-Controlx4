@@ -1,6 +1,6 @@
-# Fan Console (experimental)
+# Fan Control (experimental)
 
-A single Home Assistant panel for one or more YUAXI 22810 boards. Portuguese UI. Targets the English v2 DS18B20 firmware and its default ESPHome entity IDs. No HACS dependencies. This is a frontend card, not a firmware build.
+A single Home Assistant panel for one or more YUAXI 22810 boards. English UI. Targets the English v2 DS18B20 firmware and its default ESPHome entity IDs. No HACS dependencies. This is a frontend card, not a firmware build.
 
 1. Copy `fan-console.js` to `/config/www/` and add `/local/fan-console.js` as a JavaScript module in dashboard resources. Reload the browser. Use a versioned filename for updates.
 2. Back up your dashboard. In a panel view, use this card configuration, replacing each example prefix with the part before `_fan_1` in your `fan` entity. Remove the second board if not needed. Keep prefixes unique. Renamed entities and non-English firmware are not mapped automatically.

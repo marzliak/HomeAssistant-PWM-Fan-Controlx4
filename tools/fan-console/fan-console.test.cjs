@@ -1,4 +1,20 @@
 const test = require("node:test");
+test("English UI includes accessible controls and empty states", () => {
+  const src = require("node:fs").readFileSync(
+    require.resolve("./fan-console.js"),
+    "utf8",
+  );
+  for (const label of [
+    "Fans and thermal curves",
+    "Toggle fan",
+    "Temperature source",
+    "No reading",
+    "Speed history",
+    "Check curve limits",
+  ]) {
+    assert.ok(src.includes(label), label);
+  }
+});
 const assert = require("node:assert/strict");
 const { ids, curve } = require("./fan-console.js");
 test("board and channel isolation", () => {

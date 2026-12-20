@@ -64,7 +64,7 @@ strong{font-size:clamp(24px,2.5cqw,36px);font-weight:600;letter-spacing:-1px}b{c
     build() {
       const root = this.root,
         board = this.config.boards[this.index];
-      root.innerHTML = `<style>${style}</style><main><header><div><label>YUAXI &nbsp; / &nbsp; 22810</label><h2>Ventoinhas e curvas térmicas</h2></div><nav></nav><div class="net"></div></header><div role="alert" class="tip"></div><div class="boards"></div><footer></footer><details><summary>Histórico de rotação · 6 horas</summary></details></main>`;
+      root.innerHTML = `<style>${style}</style><main><header><div><label>YUAXI &nbsp; / &nbsp; 22810</label><h2>Fans and thermal curves</h2></div><nav></nav><div class="net"></div></header><div role="alert" class="tip"></div><div class="boards"></div><footer></footer><details><summary>Speed history · 6 hours</summary></details></main>`;
       this.config.boards.forEach((b, i) => {
         const el = document.createElement("button");
         el.textContent = b.name || b.prefix;
@@ -78,10 +78,10 @@ strong{font-size:clamp(24px,2.5cqw,36px);font-weight:600;letter-spacing:-1px}b{c
       this.channels = [1, 2, 3, 4].map((i) => {
         const keys = ids(board.prefix, i),
           el = document.createElement("section");
-        el.innerHTML = `<div class="row"><div class="title"><button aria-label="Ligar ou desligar FAN ${i}" class="power"><ha-icon icon="mdi:power"></ha-icon></button><div><label>FAN 0${i}</label><div class="status"></div></div></div><div class="source"><small></small><select aria-label="Sensor da FAN ${i}"></select></div></div>
-    <div class="body"><div><div class="meter">${rotor}<div><strong></strong><br><label>RPM</label></div></div><div class="row"><small>Velocidade PWM</small><b></b></div><input aria-label="PWM da FAN ${i}" type="range" min="1" max="100"></div>
-    <article><div class="row"><label>Curva térmica</label><small>°C → PWM</small></div><div class="plot"></div></article></div>
-    <div class="params">${["Início", "Plena", "PWM mín.", "PWM máx."].map((t) => `<button><small>${t}</small><span></span></button>`).join("")}</div>`;
+        el.innerHTML = `<div class="row"><div class="title"><button aria-label="Toggle fan ${i}" class="power"><ha-icon icon="mdi:power"></ha-icon></button><div><label>FAN 0${i}</label><div class="status"></div></div></div><div class="source"><small></small><select aria-label="Temperature source for fan ${i}"></select></div></div>
+    <div class="body"><div><div class="meter">${rotor}<div><strong></strong><br><label>RPM</label></div></div><div class="row"><small>PWM speed</small><b></b></div><input aria-label="PWM for fan ${i}" type="range" min="1" max="100"></div>
+    <article><div class="row"><label>Thermal curve</label><small>°C → PWM</small></div><div class="plot"></div></article></div>
+    <div class="params">${["Start temp", "Full speed", "Min PWM", "Max PWM"].map((t) => `<button><small>${t}</small><span></span></button>`).join("")}</div>`;
         const q = (s) => el.querySelector(s),
           slider = q("input"),
           source = q("select");
@@ -92,7 +92,7 @@ strong{font-size:clamp(24px,2.5cqw,36px);font-weight:600;letter-spacing:-1px}b{c
             await this.h.callService(domain, service, { entity_id, ...data });
           } catch {
             root.querySelector(".tip").textContent =
-              "Falha no comando. Confira a conexão com a placa.";
+              "Command failed. Check the controller connection.";
             this.update();
           }
         };
@@ -169,7 +169,7 @@ strong{font-size:clamp(24px,2.5cqw,36px);font-weight:600;letter-spacing:-1px}b{c
         ({ keys }) => state(keys.fan) === "on",
       ).length;
       this.root.querySelector(".net").textContent =
-        `${count} / 4 ligadas  ·  ${read("wi_fi_signal") || "—"} dBm`;
+        `${count} / 4 on  ·  ${read("wi_fi_signal") || "—"} dBm`;
       this.root.querySelector("footer").textContent = [
         board.name,
         read("ip_address"),
@@ -188,12 +188,12 @@ strong{font-size:clamp(24px,2.5cqw,36px);font-weight:600;letter-spacing:-1px}b{c
         q(".status").textContent = !ok
           ? "Offline"
           : !on
-            ? "Desligada"
+            ? "Off"
             : rpm > 0
-              ? "Girando"
+              ? "Spinning"
               : rpm === 0
-                ? "Sem rotação"
-                : "Sem leitura";
+                ? "No rotation"
+                : "No reading";
         q(".status").className =
           "status " + (!ok || (on && !(rpm > 0)) ? "warn" : on ? "active" : "");
         q("strong").textContent = Number.isFinite(rpm) ? Math.round(rpm) : "—";
@@ -229,10 +229,10 @@ strong{font-size:clamp(24px,2.5cqw,36px);font-weight:600;letter-spacing:-1px}b{c
         const t = Number(read((s || "").toLowerCase().replace(" ", "_")));
         q(".source small").textContent =
           s === "Unbound"
-            ? "Sem vínculo"
+            ? "Unbound"
             : Number.isFinite(t)
               ? t.toFixed(1) + " °C"
-              : "Sem leitura";
+              : "No reading";
         const vals = [k.low, k.high, k.min, k.max].map((x) => Number(state(x)));
         params.forEach((btn, j) => {
           btn.disabled = !Number.isFinite(vals[j]);
@@ -247,15 +247,15 @@ strong{font-size:clamp(24px,2.5cqw,36px);font-weight:600;letter-spacing:-1px}b{c
         plot.dataset.sig = sig;
         if (!pts) {
           plot.textContent = vals.every(Number.isFinite)
-            ? "Revise os limites da curva"
-            : "Curva indisponível";
+            ? "Check curve limits"
+            : "Curve unavailable";
           continue;
         }
         const right = pts.at(-1)[0],
           x = (v) => 26 + (208 * (v - 10)) / (right - 10),
           y = (v) => 74 - v * 0.61;
         const line = pts.map(([a, b]) => `${x(a)},${y(b)}`).join(" ");
-        plot.innerHTML = `<svg viewBox="0 0 255 98" role="img" aria-label="Curva configurada: ${vals.join(", ")}"><g fill="#a1afc2" font-size="10">${[0, 50, 100].map((n) => `<path d="M26 ${y(n)} H234" stroke="#304054" stroke-dasharray="3 3"/><text y="${y(n) + 3}" x="1">${n}</text>`).join("")}${[10, 10 + (right - 10) / 2, right].map((n) => `<text text-anchor="middle" x="${x(n)}" y="91">${n}°</text>`).join("")}</g><polygon points="26,74 ${line} 234,74" fill="#53e4c4" opacity=".10"/><polyline points="${line}" fill="none" stroke="var(--a)" stroke-width="2.5" stroke-linejoin="round"/>${pts
+        plot.innerHTML = `<svg viewBox="0 0 255 98" role="img" aria-label="Configured curve: ${vals.join(", ")}"><g fill="#a1afc2" font-size="10">${[0, 50, 100].map((n) => `<path d="M26 ${y(n)} H234" stroke="#304054" stroke-dasharray="3 3"/><text y="${y(n) + 3}" x="1">${n}</text>`).join("")}${[10, 10 + (right - 10) / 2, right].map((n) => `<text text-anchor="middle" x="${x(n)}" y="91">${n}°</text>`).join("")}</g><polygon points="26,74 ${line} 234,74" fill="#53e4c4" opacity=".10"/><polyline points="${line}" fill="none" stroke="var(--a)" stroke-width="2.5" stroke-linejoin="round"/>${pts
           .slice(2, 4)
           .map(
             ([a, b]) =>
